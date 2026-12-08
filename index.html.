@@ -1,0 +1,228 @@
+
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xu Thưởng - Demo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:24px 14px;font-family:Arial,sans-serif;background:linear-gradient(135deg,#101827,#233b63);color:#fff;display:flex;justify-content:center;align-items:center}
+.card{width:100%;max-width:420px;background:#17243a;border:1px solid #34445e;border-radius:22px;padding:25px;box-shadow:0 18px 55px #0006}
+h1{text-align:center;margin:0 0 8px;font-size:26px}
+.sub{text-align:center;color:#bdc9da;margin:0 0 22px}
+.tabs{display:flex;gap:8px;margin-bottom:18px}
+.tabs button,.action{border:0;border-radius:11px;padding:13px;font-weight:700;cursor:pointer}
+.tabs button{flex:1;background:#293b57;color:#dbeafe}
+.tabs button.active,.action{background:#19bd82;color:#06251b}
+input{width:100%;padding:14px;margin:7px 0;border:1px solid #40536e;border-radius:10px;background:#0e192a;color:white;font-size:16px}
+.action{width:100%;font-size:16px;margin-top:10px;text-align:center;text-decoration:none;display:block}
+.panel{display:none}
+.panel.show{display:block}
+.balance{margin:18px 0;padding:20px;border-radius:16px;text-align:center;background:#213b5b}
+.balance small{color:#c5d5e8}
+.amount{font-size:38px;font-weight:800;color:#facc15;margin-top:5px}
+.note{font-size:12px;line-height:1.5;color:#aebed2;margin-top:18px}
+.msg{min-height:22px;color:#fbbf24;text-align:center;font-size:14px;margin-top:12px}
+.reward{display:none;background:#123b32;border:1px solid #238a69;padding:15px;border-radius:12px;margin-top:14px;line-height:1.6}
+.reward code{display:block;word-break:break-all;color:#fde68a;font-size:17px;margin-top:8px}
+.logout,.used{background:#35465f;color:white;margin-top:8px}
+.verify{background:#facc15;color:#17243a}
+</style>
+</head>
+<body>
+<main class="card">
+
+<h1>🎁 XU THƯỞNG</h1>
+<p class="sub">Đăng ký, đăng nhập và đổi xu (bản demo)</p>
+
+<section id="auth">
+<div class="tabs">
+<button id="loginTab" class="active" onclick="showAuth('login')">Đăng nhập</button>
+<button id="registerTab" onclick="showAuth('register')">Đăng ký</button>
+</div>
+
+<div id="loginForm">
+<input id="loginUser" autocomplete="username" placeholder="Tên đăng nhập">
+<input id="loginPass" type="password" autocomplete="current-password" placeholder="Mật khẩu">
+<button class="action" onclick="login()">ĐĂNG NHẬP</button>
+</div>
+
+<div id="registerForm" style="display:none">
+<input id="regUser" autocomplete="username" placeholder="Tạo tên đăng nhập">
+<input id="regPass" type="password" autocomplete="new-password" placeholder="Tạo mật khẩu">
+<button class="action" onclick="register()">TẠO TÀI KHOẢN</button>
+</div>
+
+<div class="msg" id="authMsg"></div>
+</section>
+
+<section id="account" class="panel">
+<p id="welcome" class="sub"></p>
+
+<div class="balance">
+<small>SỐ DƯ CỦA BẠN</small>
+<div class="amount"><span id="coins">0</span> xu</div>
+</div>
+
+<!-- NÚT VƯỢT LINK THỨ NHẤT -->
+<a href="https://link4m.org/KtaJCK"
+target="_blank"
+rel="noopener noreferrer"
+class="action verify">
+🚀 VƯỢT LINK NGAY
+</a>
+
+<button id="redeemButton" class="action" onclick="redeem()">🎁 ĐỔI THƯỞNG (200 XU)</button>
+
+<div id="reward" class="reward">
+<strong>✅ Đổi thưởng thành công! Chào mừng 🎉</strong>
+<br>🎁 Mã dùng thử code của bạn:
+<code>UX886bd9b0ebda14</code>
+
+<!-- NÚT VƯỢT LINK THỨ HAI -->
+<a href="https://link4m.org/KtaJCK"
+target="_blank"
+rel="noopener noreferrer"
+class="action verify">
+🚀 VƯỢT LINK NHẬN THƯỞNG
+</a>
+
+<button class="action used" onclick="consumeCode()">ĐÃ DÙNG MÃ – ẨN MÃ</button>
+</div>
+
+<div id="usedMessage" class="reward">
+<strong>✅ Mã đã được sử dụng và không thể nhận lại.</strong>
+</div>
+
+<button class="action logout" onclick="logout()">ĐĂNG XUẤT</button>
+</section>
+
+<p class="note">
+Bản demo lưu dữ liệu trên trình duyệt hiện tại; chưa có máy chủ bảo mật, nên không dùng cho tiền thật hoặc phần thưởng có giá trị. Mã mẫu chỉ được hiển thị một lần trên tài khoản này.
+</p>
+
+</main>
+
+<script>
+const KEY='xu_demo_accounts_v1',
+SESSION='xu_demo_session_v1';
+
+function accounts(){
+try{return JSON.parse(localStorage.getItem(KEY)||'{}')}
+catch(e){return {}}
+}
+
+function save(a){
+localStorage.setItem(KEY,JSON.stringify(a))
+}
+
+function showAuth(which){
+document.getElementById('loginForm').style.display=which==='login'?'block':'none';
+document.getElementById('registerForm').style.display=which==='register'?'block':'none';
+document.getElementById('loginTab').classList.toggle('active',which==='login');
+document.getElementById('registerTab').classList.toggle('active',which==='register');
+document.getElementById('authMsg').textContent=''
+}
+
+function register(){
+const u=document.getElementById('regUser').value.trim(),
+p=document.getElementById('regPass').value,
+a=accounts();
+
+if(u.length<3||p.length<4){
+say('Tên đăng nhập cần từ 3 ký tự, mật khẩu từ 4 ký tự.');
+return
+}
+
+if(a[u]){
+say('Tên đăng nhập đã tồn tại.');
+return
+}
+
+a[u]={password:p,coins:100,redeemed:false,codeConsumed:false};
+save(a);
+say('Tạo tài khoản thành công! Bạn được tặng 100 xu.');
+showAuth('login');
+document.getElementById('loginUser').value=u
+}
+
+function login(){
+const u=document.getElementById('loginUser').value.trim(),
+p=document.getElementById('loginPass').value,
+a=accounts();
+
+if(!a[u]||a[u].password!==p){
+say('Tên đăng nhập hoặc mật khẩu không đúng.');
+return
+}
+
+localStorage.setItem(SESSION,u);
+render()
+}
+
+function say(t){
+document.getElementById('authMsg').textContent=t
+}
+
+function render(){
+const u=localStorage.getItem(SESSION),
+a=accounts();
+
+if(u&&a[u]){
+document.getElementById('auth').style.display='none';
+document.getElementById('account').classList.add('show');
+document.getElementById('welcome').textContent='Xin chào, '+u+'!';
+document.getElementById('coins').textContent=a[u].coins;
+document.getElementById('redeemButton').style.display=a[u].redeemed?'none':'block';
+document.getElementById('reward').style.display=(a[u].redeemed&&!a[u].codeConsumed)?'block':'none';
+document.getElementById('usedMessage').style.display=a[u].codeConsumed?'block':'none';
+}else{
+document.getElementById('auth').style.display='block';
+document.getElementById('account').classList.remove('show')
+}
+}
+
+function redeem(){
+const u=localStorage.getItem(SESSION),
+a=accounts();
+
+if(!u||!a[u])return;
+
+if(a[u].redeemed){
+alert('Tài khoản này đã đổi thưởng.');
+return
+}
+
+if(a[u].coins<200){
+alert('Bạn cần đủ 200 xu để đổi thưởng.');
+return
+}
+
+a[u].coins-=100;
+a[u].redeemed=true;
+a[u].codeConsumed=false;
+save(a);
+render()
+}
+
+function consumeCode(){
+const u=localStorage.getItem(SESSION),
+a=accounts();
+
+if(!u||!a[u]||!a[u].redeemed)return;
+
+a[u].codeConsumed=true;
+save(a);
+render()
+}
+
+function logout(){
+localStorage.removeItem(SESSION);
+render()
+}
+
+render();
+</script>
+</body>
+</html>
